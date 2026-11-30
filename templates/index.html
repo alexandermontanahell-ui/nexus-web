@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS | Control Center</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080d18;color:#e8f0ff;
+ font-family:Arial,sans-serif;padding:20px
+}
+header{text-align:center;padding:25px}
+h1{color:#00e5ff;letter-spacing:5px;font-size:34px}
+header p{color:#8495b5}
+.container{max-width:850px;margin:auto}
+.card{
+ background:#111c30;border:1px solid #263b59;
+ border-radius:14px;padding:20px;margin:15px 0
+}
+h2{color:#00e5ff;font-size:18px}
+button{
+ background:#00bcd4;color:#00121a;border:0;
+ padding:11px 16px;border-radius:7px;
+ font-weight:bold;margin:5px;cursor:pointer
+}
+input{
+ background:#080d18;color:white;border:1px solid #36506f;
+ padding:12px;border-radius:7px;width:65%;max-width:100%
+}
+.result{color:#7dffbd;overflow-wrap:anywhere;margin-top:12px}
+footer{text-align:center;color:#61718c;padding:25px}
+</style>
+</head>
+<body>
+<header>
+<h1>NEXUS</h1>
+<p>Professional Web Control Center</p>
+<div id="clock"></div>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h2>System Information</h2>
+<button onclick="systemInfo()">Check System</button>
+<div class="result" id="system">Waiting...</div>
+</div>
+
+<div class="card">
+<h2>Password Generator</h2>
+<button onclick="password()">Generate Password</button>
+<div class="result" id="pass"></div>
+</div>
+
+<div class="card">
+<h2>Public IP Address</h2>
+<button onclick="getIP()">Find My IP</button>
+<div class="result" id="ip"></div>
+</div>
+
+<div class="card">
+<h2>DNS Lookup</h2>
+<input id="domain" placeholder="example.com">
+<button onclick="dns()">Lookup</button>
+<div class="result" id="dns"></div>
+</div>
+
+<div class="card">
+<h2>Terminal</h2>
+<input id="command" placeholder="help, date, time, status">
+<button onclick="runCommand()">Run</button>
+<div class="result" id="output"></div>
+</div>
+
+</div>
+
+<footer>NEXUS Web App | Built with Python & Flask</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",
+ '"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function tick(){
+ $("clock").textContent=new Date().toLocaleString();
+}
+setInterval(tick,1000);
+tick();
+
+async function systemInfo(){
+ try{
+  const r=await fetch("/api/system");
+  const d=await r.json();
+  $("system").textContent=
+   "Platform: "+d.platform+
+   " | Python: "+d.python+
+   " | Machine: "+d.machine+
+   " | Host: "+d.hostname;
+ }catch(e){$("system").textContent="Unable to load";}
+}
+
+async function password(){
+ const r=await fetch("/api/password");
+ const d=await r.json();
+ $("pass").textContent=d.password;
+}
+
+async function getIP(){
+ $("ip").textContent="Loading...";
+ try{
+  const r=await fetch("/api/ip");
+  const d=await r.json();
+  $("ip").textContent=d.ip||d.error;
+ }catch(e){$("ip").textContent="Request failed";}
+}
+
+async function dns(){
+ const domain=$("domain").value.trim();
+ if(!/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(domain)){
+  $("dns").textContent="Enter a valid domain";
+  return;
+ }
+ $("dns").textContent="Looking up...";
+ try{
+  const r=await fetch("/api/dns/"+encodeURIComponent(domain));
+  const d=await r.json();
+  $("dns").textContent=d.ip||d.error;
+ }catch(e){$("dns").textContent="Lookup failed";}
+}
+
+function runCommand(){
+ const command=$("command").value.trim().toLowerCase();
+ let response="Unknown command. Type help.";
+ if(command==="help")response="Commands: help, date, time, status, clear";
+ if(command==="date")response=new Date().toLocaleDateString();
+ if(command==="time")response=new Date().toLocaleTimeString();
+ if(command==="status")response="NEXUS interface is running.";
+ if(command==="clear")response="";
+ $("output").textContent=response;
+}
+
+systemInfo();
+</script>
+</body>
+</html>
